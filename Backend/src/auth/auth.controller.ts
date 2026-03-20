@@ -5,7 +5,7 @@ import {
   changePasswordService,
   adminResetPasswordService,
   refreshTokenService,
-} from './auth.service';
+} from './auth.service.js';
 
 export const login = async (c: Context) => {
   try {

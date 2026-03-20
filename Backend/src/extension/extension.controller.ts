@@ -6,7 +6,7 @@ import {
   updateExtensionVisitService,
   deleteExtensionVisitService,
   completeFollowUpService,
-} from './extension.service';
+} from './extension.service.js';
 
 export const createExtensionVisit = async (c: Context) => {
   try {

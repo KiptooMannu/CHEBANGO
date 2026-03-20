@@ -2,15 +2,16 @@ import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { cors } from "hono/cors";
 import "dotenv/config";
+import assert from "assert";
 
-import { authRouter } from "./auth/auth.router";
-import { usersRouter } from "./users/users.router";
-import { farmerRouter } from "./farmers/farmer.router";
-import { deliveryRouter } from "./deliveries/delivery.router";
-import { complaintRouter } from "./complaints/complaint.router";
-import { extensionRouter } from "./extension/extension.router";
-import { buyingCenterRouter } from "./buyingCenters/buyingCenter.router";
-import { auditLogRouter } from "./auditLogs/auditLog.router";
+import { authRouter } from "./auth/auth.router.js";
+import { usersRouter } from "./users/users.router.js";
+import { farmerRouter } from "./farmers/farmer.router.js";
+import { deliveryRouter } from "./deliveries/delivery.router.js";
+import { complaintRouter } from "./complaints/complaint.router.js";
+import { extensionRouter } from "./extension/extension.router.js";
+import { buyingCenterRouter } from "./buyingCenters/buyingCenter.router.js";
+import { auditLogRouter } from "./auditLogs/auditLog.router.js";
 
 const app = new Hono();
 
@@ -58,12 +59,16 @@ app.get("/api", (c) =>
 
 // ── Start server ──────────────────────────────────────────────────────────────
 const PORT = process.env.PORT ? Number(process.env.PORT) : 3001;
+assert(PORT, "PORT is required and must be a number"); // Added assert
 
 serve({ fetch: app.fetch, port: PORT });
 
 // ── Clean Professional Logs ───────────────────────────────────────────────────
+console.log('Routes registered:', app.routes); // Added as requested
 console.log("\n🚀 Server started successfully!");
 console.log(`📍 Base URL      : http://localhost:${PORT}`);
+console.log(`✅ Server is running on http://localhost:${PORT}`); // Added as requested
 console.log(`💚 Health Check  : http://localhost:${PORT}/health`);
 console.log(`📚 API Docs      : http://localhost:${PORT}/api`);
 console.log("────────────────────────────────────────────\n");
+assert(process.env.PORT, "PORT is required"); // Added assert

@@ -3,7 +3,7 @@ import {
   createComplaint, getComplaints, getComplaintById,
   updateComplaint, deleteComplaint, addComment,
 } from './complaint.controller';
-import { authMiddleware, adminMiddleware } from '../middleware/authMiddleware';
+import { authMiddleware, adminMiddleware } from '../middleware/authMiddleware.js';
 
 export const complaintRouter = new Hono();
 

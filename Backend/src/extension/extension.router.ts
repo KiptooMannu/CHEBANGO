@@ -2,8 +2,8 @@ import { Hono } from 'hono';
 import {
   createExtensionVisit, getExtensionVisits, getExtensionVisitById,
   updateExtensionVisit, deleteExtensionVisit, completeFollowUp,
-} from './extension.controller';
-import { authMiddleware, adminOrOfficerMiddleware } from '../middleware/authMiddleware';
+} from './extension.controller.js';
+import { authMiddleware, adminOrOfficerMiddleware } from '../middleware/authMiddleware.js';
 
 export const extensionRouter = new Hono();
 

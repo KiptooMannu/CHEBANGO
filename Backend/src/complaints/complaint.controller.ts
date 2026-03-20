@@ -6,7 +6,7 @@ import {
   updateComplaintService,
   deleteComplaintService,
   addCommentService,
-} from './complaint.service';
+} from './complaint.service.js';
 
 export const createComplaint = async (c: Context) => {
   try {

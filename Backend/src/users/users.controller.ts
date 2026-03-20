@@ -7,7 +7,7 @@ import {
   activateUserService,
   assignBuyingCenterService,
   removeBuyingCenterService,
-} from './users.service';
+} from './users.service.js';
 
 export const getAllUsers = async (c: Context) => {
   try {

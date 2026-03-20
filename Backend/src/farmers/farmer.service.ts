@@ -1,6 +1,11 @@
-import { eq, like, or, and } from 'drizzle-orm';
-import { db } from '../db/db';
-import { farmers } from '../db/schema';
+import { eq } from 'drizzle-orm';
+import { db } from '../db/db.js';
+import { farmers } from '../db/schema.js';
+import { InferSelectModel, InferInsertModel } from 'drizzle-orm';
+
+// ✅ Derive types from schema
+type Farmer = InferSelectModel<typeof farmers>;
+type NewFarmer = InferInsertModel<typeof farmers>;
 
 // Auto-generate farmer code: FRM-YYYY-NNNN
 async function generateFarmerCode(): Promise<string> {
@@ -10,26 +15,30 @@ async function generateFarmerCode(): Promise<string> {
   return `FRM-${year}-${nextNum}`;
 }
 
-export const createFarmerService = async (data: any) => {
+// ✅ Create Farmer
+export const createFarmerService = async (
+  data: NewFarmer
+): Promise<Farmer[]> => {
   const farmerCode = await generateFarmerCode();
   return db.insert(farmers).values({ ...data, farmerCode }).returning();
 };
 
+// ✅ Get Farmers
 export const getFarmersService = async (filters?: {
   search?: string;
   supplyStatus?: string;
   loyaltyTier?: string;
   region?: string;
   buyingCenterId?: number;
-}) => {
+}): Promise<Farmer[]> => {
   const all = await db.query.farmers.findMany({
-    orderBy: (f, { desc }) => [desc(f.createdAt)],
+    orderBy: (f, { desc }: any) => [desc(f.createdAt)],
     with: { buyingCenter: true, registeredBy: true },
   });
 
   if (!filters) return all;
 
-  return all.filter((f) => {
+  return all.filter((f: Farmer) => {
     if (filters.search) {
       const q = filters.search.toLowerCase();
       const match =
@@ -38,17 +47,23 @@ export const getFarmersService = async (filters?: {
         f.phone.includes(q) ||
         (f.village?.toLowerCase().includes(q) ?? false) ||
         (f.route?.toLowerCase().includes(q) ?? false);
+
       if (!match) return false;
     }
+
     if (filters.supplyStatus && f.supplyStatus !== filters.supplyStatus) return false;
     if (filters.loyaltyTier && f.loyaltyTier !== filters.loyaltyTier) return false;
     if (filters.region && f.region !== filters.region) return false;
     if (filters.buyingCenterId && f.buyingCenterId !== filters.buyingCenterId) return false;
+
     return true;
   });
 };
 
-export const getFarmerByIdService = async (farmerId: number) => {
+// ✅ Get Farmer by ID
+export const getFarmerByIdService = async (
+  farmerId: number
+): Promise<Farmer | undefined> => {
   return db.query.farmers.findFirst({
     where: eq(farmers.farmerId, farmerId),
     with: {
@@ -63,7 +78,11 @@ export const getFarmerByIdService = async (farmerId: number) => {
   });
 };
 
-export const updateFarmerService = async (farmerId: number, data: any) => {
+// ✅ Update Farmer
+export const updateFarmerService = async (
+  farmerId: number,
+  data: Partial<NewFarmer>
+): Promise<Farmer[]> => {
   return db
     .update(farmers)
     .set({ ...data, updatedAt: new Date() })
@@ -71,18 +90,26 @@ export const updateFarmerService = async (farmerId: number, data: any) => {
     .returning();
 };
 
-export const deleteFarmerService = async (farmerId: number) => {
+// ✅ Delete Farmer
+export const deleteFarmerService = async (
+  farmerId: number
+): Promise<Farmer[]> => {
   return db.delete(farmers).where(eq(farmers.farmerId, farmerId)).returning();
 };
 
+// ✅ Risk Flag
 export const setFarmerRiskFlagService = async (
   farmerId: number,
   riskFlag: boolean,
   riskReason?: string
-) => {
+): Promise<Farmer[]> => {
   return db
     .update(farmers)
-    .set({ riskFlag, riskReason: riskReason ?? null, updatedAt: new Date() })
+    .set({
+      riskFlag,
+      riskReason: riskReason ?? null,
+      updatedAt: new Date(),
+    })
     .where(eq(farmers.farmerId, farmerId))
     .returning();
 };

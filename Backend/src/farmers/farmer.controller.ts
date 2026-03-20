@@ -6,7 +6,7 @@ import {
   updateFarmerService,
   deleteFarmerService,
   setFarmerRiskFlagService,
-} from './farmer.service';
+} from './farmer.service.js';
 
 export const createFarmer = async (c: Context) => {
   try {

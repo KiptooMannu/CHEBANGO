@@ -1,5 +1,5 @@
 import { Context } from 'hono';
-import { createAuditLogService, getAuditLogsService } from './auditLog.service';
+import { createAuditLogService, getAuditLogsService } from './auditLog.service.js';
 
 export const getAuditLogs = async (c: Context) => {
   try {

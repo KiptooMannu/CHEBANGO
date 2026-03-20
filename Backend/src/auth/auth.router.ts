@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
-import { login, changePassword, adminCreateUser, adminResetPassword, refreshToken } from './auth.controller';
-import { authMiddleware, adminMiddleware } from '../middleware/authMiddleware';
+import { login, changePassword, adminCreateUser, adminResetPassword, refreshToken } from './auth.controller.js';
+import { authMiddleware, adminMiddleware } from '../middleware/authMiddleware.js';
 
 export const authRouter = new Hono();
 

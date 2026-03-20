@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 import {
   createFarmer, getFarmers, getFarmerById, updateFarmer, deleteFarmer, setRiskFlag,
-} from './farmer.controller';
-import { authMiddleware, adminMiddleware } from '../middleware/authMiddleware';
+} from './farmer.controller.js';
+import { authMiddleware, adminMiddleware } from '../middleware/authMiddleware.js';
 
 export const farmerRouter = new Hono();
 

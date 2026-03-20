@@ -1,6 +1,6 @@
 import { eq, and, gt } from 'drizzle-orm';
-import { db } from '../db/db';
-import { users, auth } from '../db/schema';
+import { db } from '../db/db.js';
+import { users, auth } from '../db/schema.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 

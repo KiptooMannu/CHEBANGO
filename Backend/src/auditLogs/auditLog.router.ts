@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
-import { getAuditLogs } from './auditLog.controller';
-import { authMiddleware, adminMiddleware } from '../middleware/authMiddleware';
+import { getAuditLogs } from './auditLog.controller.js';
+import { authMiddleware, adminMiddleware } from '../middleware/authMiddleware.js';
 
 export const auditLogRouter = new Hono();
 

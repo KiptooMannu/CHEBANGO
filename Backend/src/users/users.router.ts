@@ -2,8 +2,8 @@ import { Hono } from 'hono';
 import {
   getAllUsers, getUserById, updateUser,
   deactivateUser, activateUser, assignBuyingCenter, removeBuyingCenter,
-} from './users.controller';
-import { authMiddleware, adminMiddleware } from '../middleware/authMiddleware';
+} from './users.controller.js';
+import { authMiddleware, adminMiddleware } from '../middleware/authMiddleware.js';
 
 export const usersRouter = new Hono();
 

@@ -1,5 +1,5 @@
 import { Context, Next } from 'hono';
-import { verifyAccessToken } from '../auth/auth.service';
+import { verifyAccessToken } from '../auth/auth.service.js';
 
 export const authMiddleware = async (c: Context, next: Next) => {
   const authHeader = c.req.header('Authorization');
