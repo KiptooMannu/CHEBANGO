@@ -34,6 +34,8 @@ export const auditActionEnum = pgEnum('audit_action', [
   'login', 'logout', 'create', 'update', 'delete', 'password_reset',
   'account_lock', 'account_activate', 'account_deactivate',
 ]);
+export const alertTypeEnum = pgEnum('alert_type', ['supply_decline', 'inactive', 'quality_drop', 'gap_non_compliance']);
+export const alertStatusEnum = pgEnum('alert_status', ['pending', 'acknowledged', 'resolved']);
 
 
 export const users = pgTable('users', {
@@ -302,6 +304,8 @@ export const farmersRelations = relations(farmers, ({ one, many }) => ({
   extensionVisits: many(extensionVisits),
   challenges: many(farmerChallenges),
   incentives: many(incentives),
+  alerts: many(alerts),
+  attendance: many(trainingAttendance)
 }));
 
 // deliveries
@@ -310,6 +314,40 @@ export const deliveriesRelations = relations(deliveries, ({ one }) => ({
   buyingCenter: one(buyingCenters, { fields: [deliveries.buyingCenterId], references: [buyingCenters.centerId] }),
   recordedBy: one(users, { fields: [deliveries.recordedById], references: [users.userId] }),
 }));
+
+export const attachments = pgTable('attachments', {
+  attachmentId: serial('attachment_id').primaryKey(),
+  entityType: varchar('entity_type', { length: 50 }).notNull(), // 'complaint', 'visit'
+  entityId: integer('entity_id').notNull(),
+  fileUrl: text('file_url').notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+export const alerts = pgTable('alerts', {
+  alertId: serial('alert_id').primaryKey(),
+  farmerId: integer('farmer_id').notNull().references(() => farmers.farmerId, { onDelete: 'cascade' }),
+  alertType: alertTypeEnum('alert_type').notNull(),
+  severity: varchar('severity', { length: 20 }).notNull(), // low, medium, high
+  description: text('description').notNull(),
+  status: alertStatusEnum('alert_status').default('pending'),
+  resolvedById: integer('resolved_by_id').references(() => users.userId),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
+export const trainingSessions = pgTable('training_sessions', {
+  sessionId: serial('session_id').primaryKey(),
+  topic: varchar('topic', { length: 255 }).notNull(),
+  location: varchar('location', { length: 255 }),
+  facilitatorId: integer('facilitator_id').references(() => users.userId),
+  sessionDate: date('session_date').notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
+export const trainingAttendance = pgTable('training_attendance', {
+  id: serial('id').primaryKey(),
+  sessionId: integer('session_id').notNull().references(() => trainingSessions.sessionId, { onDelete: 'cascade' }),
+  farmerId: integer('farmer_id').notNull().references(() => farmers.farmerId, { onDelete: 'cascade' }),
+  attended: boolean('attended').default(true),
+});
 
 // complaints
 export const complaintsRelations = relations(complaints, ({ one, many }) => ({
@@ -351,6 +389,21 @@ export const userBuyingCentersRelations = relations(userBuyingCenters, ({ one })
 // audit logs
 export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
   performedBy: one(users, { fields: [auditLogs.performedById], references: [users.userId] }),
+}));
+
+
+export const trainingSessionsRelations = relations(trainingSessions, ({ many }) => ({
+  attendees: many(trainingAttendance),
+}));
+
+export const trainingAttendanceRelations = relations(trainingAttendance, ({ one }) => ({
+  session: one(trainingSessions, { fields: [trainingAttendance.sessionId], references: [trainingSessions.sessionId] }),
+  farmer: one(farmers, { fields: [trainingAttendance.farmerId], references: [farmers.farmerId] }),
+}));
+
+export const alertsRelations = relations(alerts, ({ one }) => ({
+  farmer: one(farmers, { fields: [alerts.farmerId], references: [farmers.farmerId] }),
+  resolver: one(users, { fields: [alerts.resolvedById], references: [users.userId] }),
 }));
 
 
