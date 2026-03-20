@@ -9,7 +9,7 @@ import { usersRouter } from "./users/users.router.js";
 import { farmerRouter } from "./farmers/farmer.router.js";
 import { deliveryRouter } from "./deliveries/delivery.router.js";
 import { complaintRouter } from "./complaints/complaint.router.js";
-import { extensionRouter } from "./extension/extension.router.js";
+import { extensionRouter } from "./extensionVisits/extension.router.js";
 import { buyingCenterRouter } from "./buyingCenters/buyingCenter.router.js";
 import { auditLogRouter } from "./auditLogs/auditLog.router.js";
 
