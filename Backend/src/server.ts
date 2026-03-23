@@ -13,6 +13,7 @@ import { extensionRouter } from "./extensionVisits/extension.router.js";
 import { buyingCenterRouter } from "./buyingCenters/buyingCenter.router.js";
 import { auditLogRouter } from "./auditLogs/auditLog.router.js";
 import { staffPerformanceRouter } from "./staffPerformanceMetrics/staffPerformanceMetrics.router.js";
+import { dashboardRouter } from './Dashboard/dashboard.router';
 
 const app = new Hono();
 
@@ -35,6 +36,7 @@ app.route("/api/extension", extensionRouter);
 app.route("/api/buying-centers", buyingCenterRouter);
 app.route("/api/audit-logs", auditLogRouter);
 app.route("/api/staff-performance", staffPerformanceRouter);
+app.route("/api/dashboard", dashboardRouter);
 
 // ── Health check ──────────────────────────────────────────────────────────────
 app.get("/health", (c) =>
