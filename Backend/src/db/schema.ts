@@ -338,8 +338,8 @@ export const staffPerformanceMetrics = pgTable('staff_performance_metrics', {
 export const usersRelations = relations(users, ({ one, many }) => ({
   auth: one(auth, { fields: [users.userId], references: [auth.userId] }),
   deliveries: many(deliveries),
-  complaints: many(complaints),
-  assignedComplaints: many(complaints),
+  loggedComplaints: many(complaints, { relationName: "logged_complaints" }),   
+  assignedComplaints: many(complaints, { relationName: "assigned_complaints" }), 
   extensionVisits: many(extensionVisits),
   buyingCenterAssignments: many(userBuyingCenters),
   auditLogs: many(auditLogs),
@@ -381,8 +381,16 @@ export const deliveriesRelations = relations(deliveries, ({ one }) => ({
 
 export const complaintsRelations = relations(complaints, ({ one, many }) => ({
   farmer: one(farmers, { fields: [complaints.farmerId], references: [farmers.farmerId] }),
-  loggedBy: one(users, { fields: [complaints.loggedById], references: [users.userId] }),
-  assignedTo: one(users, { fields: [complaints.assignedToId], references: [users.userId] }),
+  loggedBy: one(users, {
+    fields: [complaints.loggedById],
+    references: [users.userId],
+    relationName: "logged_complaints", 
+  }),
+  assignedTo: one(users, {
+    fields: [complaints.assignedToId],
+    references: [users.userId],
+    relationName: "assigned_complaints", 
+  }),
   comments: many(complaintComments),
 }));
 

@@ -85,8 +85,7 @@ async function importTable(
     }
   }
 
-  const tableName = typeof table.getName === 'function' ? table.getName() : (table._?.name || 'unknown');
-  console.log(`Imported ${inserted} rows into ${tableName}, skipped ${skipped}`);
+  console.log(`Imported ${inserted} rows from ${csvFile}, skipped ${skipped}`);
 }
 
 // Special handling for users + auth (creates auth record with temp password)
