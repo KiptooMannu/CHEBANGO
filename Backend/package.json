@@ -10,7 +10,6 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "import-csv": "tsx scripts/import-csv.ts"
-
   },
   "dependencies": {
     "@hono/node-server": "^1.19.11",
@@ -19,7 +18,7 @@
     "cors": "^2.8.6",
     "csv-parse": "^6.2.1",
     "dotenv": "^16.4.0",
-    "drizzle-orm": "^0.35.0",
+    "drizzle-orm": "^0.45.1",
     "hono": "^4.12.8",
     "jsonwebtoken": "^9.0.2",
     "zod": "^3.23.0"

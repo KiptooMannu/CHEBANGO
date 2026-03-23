@@ -1,0 +1,4 @@
+name,region,location,contactPhone,managerId,is_active
+Central Buying Center,Region A,Main Road 123,0711111111,1,true
+Northside Center,Region B,North Street 45,0722222222,2,true
+East End Buying,Region A,East Avenue 78,0733333333,1,true

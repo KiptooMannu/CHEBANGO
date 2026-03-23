@@ -3,22 +3,40 @@ import { db } from '../src/db/db';
 import { parse } from 'csv-parse/sync';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
 import { 
-  farmers, deliveries, buyingCenters, complaints, extensionVisits 
+  users, auth,
+  buyingCenters, farmers, deliveries, complaints, extensionVisits
 } from '../src/db/schema';
 import { eq } from 'drizzle-orm';
+import bcrypt from 'bcryptjs';
+
+// Fix __dirname in ES module
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 const DATA_DIR = path.join(__dirname, '../data');
 
-// Define a type for a CSV record (string keys, string values)
 type CsvRecord = Record<string, string>;
 
+// Helper: generate a temporary password
+function generateTempPassword(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%!';
+  let pwd = '';
+  for (let i = 0; i < 12; i++) {
+    pwd += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return pwd;
+}
+
+// Generic import function for any table
 async function importTable(
-  table: any,           // Drizzle table object
+  table: any,
   csvFile: string,
-  columnMap: Record<string, string>,  // map CSV column -> table column
+  columnMap: Record<string, string>,
   requiredColumns: string[],
-  uniqueKey?: string    // column to check duplicates (e.g., 'farmerCode')
+  uniqueKey?: string
 ) {
   const filePath = path.join(DATA_DIR, csvFile);
   if (!fs.existsSync(filePath)) {
@@ -40,28 +58,19 @@ async function importTable(
       continue;
     }
 
-    // Build insert object
+    // Build insert data
     const insertData: any = {};
     for (const [csvCol, tableCol] of Object.entries(columnMap)) {
       const val = record[csvCol];
       if (val !== undefined) {
-        // Convert empty strings to null
         insertData[tableCol] = val === '' ? null : val;
       }
     }
 
-    // Handle unique constraints – skip if exists
+    // Check for duplicates using standard Drizzle select
     if (uniqueKey && insertData[uniqueKey]) {
-      // Type assertion: we know db.query has a property with the table's name
-      const queryBuilder = (db.query as any)[table._.name];
-      if (!queryBuilder) {
-        console.error(`No query builder found for table ${table._.name}`);
-        continue;
-      }
-      const existing = await queryBuilder.findFirst({
-        where: (t: any, { eq }: any) => eq(t[uniqueKey], insertData[uniqueKey])
-      });
-      if (existing) {
+      const existing = await db.select().from(table).where(eq(table[uniqueKey], insertData[uniqueKey])).limit(1);
+      if (existing.length > 0) {
         console.log(`Skipping duplicate ${uniqueKey}: ${insertData[uniqueKey]}`);
         skipped++;
         continue;
@@ -73,15 +82,76 @@ async function importTable(
       inserted++;
     } catch (err) {
       console.error(`Error inserting row:`, insertData, err);
-      // Optionally throw to stop, or continue
     }
   }
 
-  console.log(`Imported ${inserted} rows into ${table._.name}, skipped ${skipped}`);
+  const tableName = typeof table.getName === 'function' ? table.getName() : (table._?.name || 'unknown');
+  console.log(`Imported ${inserted} rows into ${tableName}, skipped ${skipped}`);
+}
+
+// Special handling for users + auth (creates auth record with temp password)
+async function importUsersAndAuth() {
+  const userCsvPath = path.join(DATA_DIR, 'users.csv');
+  if (!fs.existsSync(userCsvPath)) {
+    console.log('Skipping users import – users.csv not found');
+    return;
+  }
+
+  const csv = fs.readFileSync(userCsvPath, 'utf8');
+  const records = parse(csv, { columns: true, skip_empty_lines: true }) as CsvRecord[];
+
+  let inserted = 0;
+  let skipped = 0;
+
+  for (const record of records) {
+    if (!record.fullName || !record.email || !record.role) {
+      console.warn('Skipping user row – missing required fields', record);
+      skipped++;
+      continue;
+    }
+
+    // Check for duplicate email
+    const existing = await db.select().from(users).where(eq(users.email, record.email)).limit(1);
+    if (existing.length > 0) {
+      console.log(`Skipping duplicate user ${record.email}`);
+      skipped++;
+      continue;
+    }
+
+    const tempPassword = generateTempPassword();
+    const passwordHash = await bcrypt.hash(tempPassword, 12);
+    const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000); // 48 hours
+
+    // Insert user
+    const [newUser] = await db.insert(users).values({
+      fullName: record.fullName,
+      email: record.email,
+      role: record.role as any,
+      contactPhone: record.contactPhone || null,
+      region: record.region || null,
+      accountStatus: 'pending_first_login',
+    }).returning();
+
+    // Insert auth record
+    await db.insert(auth).values({
+      userId: newUser.userId,
+      passwordHash,
+      isTemporaryPassword: true,
+      temporaryPasswordExpiresAt: expiresAt,
+    });
+
+    console.log(`Imported user ${record.email} with temp password: ${tempPassword}`);
+    inserted++;
+  }
+
+  console.log(`Imported ${inserted} users, skipped ${skipped}`);
 }
 
 async function main() {
   console.log('Starting CSV import...');
+
+  // 0. Users (must come first because other tables reference users)
+  await importUsersAndAuth();
 
   // 1. Buying Centers
   await importTable(buyingCenters, 'buying_centers.csv', {
@@ -93,7 +163,7 @@ async function main() {
     isActive: 'is_active',
   }, ['name', 'region']);
 
-  // 2. Farmers (depends on buyingCenters)
+  // 2. Farmers
   await importTable(farmers, 'farmers.csv', {
     farmerCode: 'farmerCode',
     fullName: 'fullName',
@@ -120,7 +190,7 @@ async function main() {
     isActive: 'is_active',
   }, ['farmerCode', 'fullName', 'nationalId', 'phone', 'route'], 'farmerCode');
 
-  // 3. Deliveries (depends on farmers)
+  // 3. Deliveries
   await importTable(deliveries, 'deliveries.csv', {
     farmerId: 'farmerId',
     buyingCenterId: 'buyingCenterId',
@@ -135,7 +205,7 @@ async function main() {
     season: 'season',
   }, ['farmerId', 'deliveryDate', 'kg', 'qualityGrade']);
 
-  // 4. Complaints (depends on farmers)
+  // 4. Complaints
   await importTable(complaints, 'complaints.csv', {
     farmerId: 'farmerId',
     loggedById: 'loggedById',
@@ -150,7 +220,7 @@ async function main() {
     resolvedAt: 'resolvedAt',
   }, ['farmerId', 'issueType', 'description']);
 
-  // 5. Extension Visits (depends on farmers & users)
+  // 5. Extension Visits
   await importTable(extensionVisits, 'extension_visits.csv', {
     farmerId: 'farmerId',
     officerId: 'officerId',

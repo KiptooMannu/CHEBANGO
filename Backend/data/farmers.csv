@@ -1,0 +1,4 @@
+farmerCode,fullName,nationalId,phone,alternatePhone,dateOfBirth,gender,village,route,region,gpsLatitude,gpsLongitude,totalFarmArea,teaHectarage,teaVariety,yearOfPlanting,numberOfTeaBushes,bankName,bankAccountNumber,mobileMoney,buyingCenterId,registeredById,is_active
+FRM001,John Doe,123456789,0711111111,0721111111,1975-03-15,Male,Green Village,Route A,Region A,-1.283333,36.816667,2.5,2.0,TRFK6,2010,5000,KCB Bank,1234567890,0711111111,1,1,true
+FRM002,Jane Smith,987654321,0722222222,0732222222,1980-07-22,Female,River Side,Route B,Region B,-1.300000,36.800000,3.0,2.5,BROWN,2015,6000,Equity Bank,9876543210,0722222222,2,2,true
+FRM003,Peter Omondi,555666777,0733333333,,1988-11-05,Male,Forest Hill,Route A,Region A,-1.310000,36.820000,1.8,1.5,TRFK6,2020,3000,Cooperative,5556667770,0733333333,1,1,true

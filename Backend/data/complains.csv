@@ -1,0 +1,4 @@
+farmerId,loggedById,assignedToId,issueType,priority,status,description,resolution,photoUrl,escalatedAt,resolvedAt
+1,1,2,payment_delay,high,resolved,"Payment delayed for April delivery","Payment processed after follow-up",,2025-04-25 10:00:00,2025-05-01 14:30:00
+2,2,2,fertilizer,medium,in_progress,"Did not receive fertilizer on time","Awaiting supplier",,
+3,1,3,pest,high,open,"Pest infestation on tea leaves",,,

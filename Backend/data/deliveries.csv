@@ -1,0 +1,5 @@
+farmerId,buyingCenterId,deliveryDate,kg,qualityGrade,paymentStatus,paymentAmount,paymentDate,recordedById,notes,season
+1,1,2025-04-10,550.25,A,pending,300000,,1,First delivery of season,dry
+1,1,2025-05-15,710.00,A,completed,400000,2025-05-20,1,High quality,peak
+2,2,2025-04-12,380.50,B,pending,,,2,Small batch,wet
+3,1,2025-04-18,120.00,C,completed,50000,2025-04-25,1,Low grade due to pest,peak

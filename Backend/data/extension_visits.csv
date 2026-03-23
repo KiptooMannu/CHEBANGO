@@ -1,0 +1,4 @@
+farmerId,officerId,visitDate,purpose,observations,adviceGiven,recommendedAction,gapScoreBefore,gapScoreAfter,followUpRequired,followUpDate
+1,2,2025-04-20,routine_check,"Leaves show early pest signs","Apply pesticide in 3 days","Follow-up in 2 weeks",75,82,true,2025-05-04
+2,2,2025-04-22,complaint_follow_up,"Farmer complained about fertilizer","Escalated to supply team","Confirm resolution",60,65,true,2025-05-06
+3,2,2025-04-25,training,"GAP training on pruning","Demonstrated proper pruning","Invite to advanced training",50,78,false,

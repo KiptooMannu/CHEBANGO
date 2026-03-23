@@ -304,6 +304,21 @@ export const interactionLogs = pgTable('interaction_logs', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
+// export const staffPerformanceMetrics = pgTable('staff_performance_metrics', {
+//   metricId: serial('metric_id').primaryKey(),
+//   userId: integer('user_id')
+//     .notNull()
+//     .references(() => users.userId, { onDelete: 'cascade' }),
+//   metricType: performanceMetricTypeEnum('metric_type').notNull(),
+//   metricValue: decimal('metric_value', { precision: 10, scale: 2 }),
+//   periodStart: date('period_start'),
+//   periodEnd: date('period_end'),
+//   calculatedAt: timestamp('calculated_at').defaultNow(),
+//   createdAt: timestamp('created_at').defaultNow(),
+// }, (table) => ({
+//   uniqueConstraint: unique('unique_user_metric_period').on(table.userId, table.metricType, table.periodStart),
+// }));
+
 export const staffPerformanceMetrics = pgTable('staff_performance_metrics', {
   metricId: serial('metric_id').primaryKey(),
   userId: integer('user_id')
@@ -315,9 +330,7 @@ export const staffPerformanceMetrics = pgTable('staff_performance_metrics', {
   periodEnd: date('period_end'),
   calculatedAt: timestamp('calculated_at').defaultNow(),
   createdAt: timestamp('created_at').defaultNow(),
-}, (table) => ({
-  uniqueConstraint: unique('unique_user_metric_period').on(table.userId, table.metricType, table.periodStart),
-}));
+});
 
 
 // Relations

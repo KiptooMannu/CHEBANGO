@@ -1,0 +1,4 @@
+fullName,email,role,contactPhone,region
+John Clerk,john.clerk@example.com,clerk,0712345678,Region A
+Jane Officer,jane.officer@example.com,extension_officer,0723456789,Region B
+Admin User,admin@example.com,admin,0734567890,Region A
