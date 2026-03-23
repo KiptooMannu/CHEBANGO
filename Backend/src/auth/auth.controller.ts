@@ -6,27 +6,38 @@ import {
   adminResetPasswordService,
   refreshTokenService,
 } from './auth.service.js';
+import { loginSchema, changePasswordSchema, createUserSchema, refreshTokenSchema, resetPasswordParams } from '../validators/validators.js';
+import { logger } from '../utils/logger.js';
 
 export const login = async (c: Context) => {
   try {
-    const { email, password } = await c.req.json();
-    if (!email || !password) return c.json({ error: 'Email and password are required' }, 400);
+    const body = await c.req.json();
+    const { email, password } = loginSchema.parse(body);
     const data = await loginService(email, password);
+    logger.info({ email, userId: data.user.userId }, 'User logged in');
     return c.json(data, 200);
   } catch (error: any) {
+    logger.warn({ error: error.message, path: '/login' }, 'Login failed');
+    if (error.name === 'ZodError') {
+      return c.json({ error: 'Validation failed', details: error.errors }, 400);
+    }
     return c.json({ error: error.message }, 401);
   }
 };
 
 export const changePassword = async (c: Context) => {
   try {
-    const { currentPassword, newPassword } = await c.req.json();
+    const body = await c.req.json();
+    const { currentPassword, newPassword } = changePasswordSchema.parse(body);
     const userId = c.get('userId') as number;
-    if (!currentPassword || !newPassword)
-      return c.json({ error: 'currentPassword and newPassword are required' }, 400);
     const data = await changePasswordService(userId, currentPassword, newPassword);
+    logger.info({ userId }, 'Password changed');
     return c.json(data, 200);
   } catch (error: any) {
+    logger.warn({ error: error.message, userId: c.get('userId') }, 'Password change failed');
+    if (error.name === 'ZodError') {
+      return c.json({ error: 'Validation failed', details: error.errors }, 400);
+    }
     return c.json({ error: error.message }, 400);
   }
 };
@@ -34,34 +45,45 @@ export const changePassword = async (c: Context) => {
 export const adminCreateUser = async (c: Context) => {
   try {
     const body = await c.req.json();
-    const { fullName, email, role, region, contactPhone } = body;
-    if (!fullName || !email || !role)
-      return c.json({ error: 'fullName, email, and role are required' }, 400);
-    const data = await adminCreateUserService({ fullName, email, role, region, contactPhone });
-    return c.json(data, 201);
+    const data = createUserSchema.parse(body);
+    const result = await adminCreateUserService(data);
+    logger.info({ email: data.email, role: data.role, adminId: c.get('userId') }, 'Admin created user');
+    return c.json(result, 201);
   } catch (error: any) {
+    logger.warn({ error: error.message, adminId: c.get('userId') }, 'Admin create user failed');
+    if (error.name === 'ZodError') {
+      return c.json({ error: 'Validation failed', details: error.errors }, 400);
+    }
     return c.json({ error: error.message }, 400);
   }
 };
 
 export const adminResetPassword = async (c: Context) => {
   try {
-    const userId = Number(c.req.param('userId'));
-    if (!userId) return c.json({ error: 'userId is required' }, 400);
-    const data = await adminResetPasswordService(userId);
-    return c.json(data, 200);
+    const params = resetPasswordParams.parse(c.req.param());
+    const result = await adminResetPasswordService(params.userId);
+    logger.info({ targetUserId: params.userId, adminId: c.get('userId') }, 'Admin reset password');
+    return c.json(result, 200);
   } catch (error: any) {
+    logger.warn({ error: error.message, targetUserId: c.req.param('userId'), adminId: c.get('userId') }, 'Admin reset password failed');
+    if (error.name === 'ZodError') {
+      return c.json({ error: 'Invalid user ID' }, 400);
+    }
     return c.json({ error: error.message }, 400);
   }
 };
 
 export const refreshToken = async (c: Context) => {
   try {
-    const { refreshToken: token } = await c.req.json();
-    if (!token) return c.json({ error: 'refreshToken is required' }, 400);
+    const body = await c.req.json();
+    const { refreshToken: token } = refreshTokenSchema.parse(body);
     const data = await refreshTokenService(token);
     return c.json(data, 200);
   } catch (error: any) {
+    logger.warn({ error: error.message }, 'Refresh token failed');
+    if (error.name === 'ZodError') {
+      return c.json({ error: 'Invalid request body' }, 400);
+    }
     return c.json({ error: error.message }, 401);
   }
 };
