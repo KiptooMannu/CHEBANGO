@@ -307,20 +307,6 @@ export const interactionLogs = pgTable('interaction_logs', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
-// export const staffPerformanceMetrics = pgTable('staff_performance_metrics', {
-//   metricId: serial('metric_id').primaryKey(),
-//   userId: integer('user_id')
-//     .notNull()
-//     .references(() => users.userId, { onDelete: 'cascade' }),
-//   metricType: performanceMetricTypeEnum('metric_type').notNull(),
-//   metricValue: decimal('metric_value', { precision: 10, scale: 2 }),
-//   periodStart: date('period_start'),
-//   periodEnd: date('period_end'),
-//   calculatedAt: timestamp('calculated_at').defaultNow(),
-//   createdAt: timestamp('created_at').defaultNow(),
-// }, (table) => ({
-//   uniqueConstraint: unique('unique_user_metric_period').on(table.userId, table.metricType, table.periodStart),
-// }));
 
 export const staffPerformanceMetrics = pgTable('staff_performance_metrics', {
   metricId: serial('metric_id').primaryKey(),
@@ -331,10 +317,17 @@ export const staffPerformanceMetrics = pgTable('staff_performance_metrics', {
   metricValue: decimal('metric_value', { precision: 10, scale: 2 }),
   periodStart: date('period_start'),
   periodEnd: date('period_end'),
+  periodType: varchar('period_type', { length: 20 }).notNull().default('weekly'),
   calculatedAt: timestamp('calculated_at').defaultNow(),
   createdAt: timestamp('created_at').defaultNow(),
-});
-
+}, (table) => ({
+  uniqueConstraint: unique('unique_user_metric_period_type').on(
+    table.userId,
+    table.metricType,
+    table.periodStart,
+    table.periodType
+  ),
+}));
 
 // Relations
 
@@ -375,6 +368,23 @@ export const farmersRelations = relations(farmers, ({ one, many }) => ({
   attendance: many(trainingAttendance),
   interactionLogs: many(interactionLogs),
 }));
+
+export const farmerPerformanceSummary = pgTable('farmer_performance_summary', {
+  id: serial('id').primaryKey(),
+  farmerId: integer('farmer_id')
+    .notNull()
+    .references(() => farmers.farmerId, { onDelete: 'cascade' }),
+  year: integer('year').notNull(),
+  month: integer('month'), // NULL for yearly totals
+  totalKg: decimal('total_kg', { precision: 12, scale: 2 }).default('0'),
+  deliveriesCount: integer('deliveries_count').default(0),
+  avgQuality: real('avg_quality'), // numeric average of quality grades (1-4)
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+}, (table) => ({
+  uniqueConstraint: unique('unique_farmer_year_month').on(table.farmerId, table.year, table.month),
+}));
+
 
 export const deliveriesRelations = relations(deliveries, ({ one }) => ({
   farmer: one(farmers, { fields: [deliveries.farmerId], references: [farmers.farmerId] }),
@@ -450,6 +460,11 @@ export const staffPerformanceMetricsRelations = relations(staffPerformanceMetric
 }));
 
 
+// Add relation for farmerPerformanceSummary back to farmer
+export const farmerPerformanceSummaryRelations = relations(farmerPerformanceSummary, ({ one }) => ({
+  farmer: one(farmers, { fields: [farmerPerformanceSummary.farmerId], references: [farmers.farmerId] }),
+}));
+
 // Types
 
 export type TIUsers = typeof users.$inferInsert;
@@ -480,3 +495,5 @@ export type TIInteractionLogs = typeof interactionLogs.$inferInsert;
 export type TSInteractionLogs = typeof interactionLogs.$inferSelect;
 export type TIStaffPerformanceMetrics = typeof staffPerformanceMetrics.$inferInsert;
 export type TSStaffPerformanceMetrics = typeof staffPerformanceMetrics.$inferSelect;
+export type TIFarmerPerformanceSummary = typeof farmerPerformanceSummary.$inferInsert;
+export type TSFarmerPerformanceSummary = typeof farmerPerformanceSummary.$inferSelect;
