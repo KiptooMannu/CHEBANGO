@@ -9,6 +9,16 @@ type NewDelivery = InferInsertModel<typeof deliveries>;
 export const createDeliveryService = async (
   data: NewDelivery
 ): Promise<Delivery[]> => {
+  // If an idempotency key is provided, check if it already exists
+  if (data.idempotencyKey) {
+    const existing = await db.select().from(deliveries)
+      .where(eq(deliveries.idempotencyKey, data.idempotencyKey))
+      .limit(1);
+    if (existing.length) {
+      return existing; // return existing record
+    }
+  }
+
   const result = await db.insert(deliveries).values(data).returning();
 
   await db

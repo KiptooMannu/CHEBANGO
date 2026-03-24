@@ -148,7 +148,7 @@ export const deliveries = pgTable('deliveries', {
     .references(() => farmers.farmerId, { onDelete: 'cascade' }),
   buyingCenterId: integer('buying_center_id').references(() => buyingCenters.centerId),
   deliveryDate: date('delivery_date').notNull(),
-  kg: decimal('kg', { precision: 10, scale: 2 }).notNull(), // numeric for accuracy
+  kg: decimal('kg', { precision: 10, scale: 2 }).notNull(),
   qualityGrade: qualityGradeEnum('quality_grade').notNull(),
   paymentStatus: paymentStatusEnum('payment_status').default('pending'),
   paymentAmount: decimal('payment_amount', { precision: 12, scale: 2 }),
@@ -156,9 +156,12 @@ export const deliveries = pgTable('deliveries', {
   recordedById: integer('recorded_by_id').references(() => users.userId, { onDelete: 'set null' }),
   notes: text('notes'),
   season: varchar('season', { length: 20 }),
+  idempotencyKey: varchar('idempotency_key', { length: 255 }).unique(),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
-});
+}, (table) => ({
+  idx_deliveries_idempotency: index('idx_deliveries_idempotency').on(table.idempotencyKey),
+}));
 
 export const complaints = pgTable('complaints', {
   complaintId: serial('complaint_id').primaryKey(),
