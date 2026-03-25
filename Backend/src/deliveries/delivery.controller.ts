@@ -6,6 +6,8 @@ import {
   updateDeliveryService,
   deleteDeliveryService,
   markDeliveryPaidService,
+  getDailyDeliveriesByFarmer,
+  getFarmerMonthlySummary,
 } from './delivery.service';
 
 export const createDelivery = async (c: Context) => {
@@ -78,5 +80,44 @@ export const markDeliveryPaid = async (c: Context) => {
     return c.json(updated, 200);
   } catch (error: any) {
     return c.json({ error: error.message }, 400);
+  }
+};
+
+// ------------------------------------------------------------
+// NEW: Daily deliveries aggregated for a farmer
+// ------------------------------------------------------------
+export const getDailyDeliveries = async (c: Context) => {
+  try {
+    const farmerId = Number(c.req.query('farmerId'));
+    const year = Number(c.req.query('year'));
+    const month = Number(c.req.query('month'));
+
+    if (isNaN(farmerId) || isNaN(year) || isNaN(month)) {
+      return c.json({ error: 'Invalid parameters (farmerId, year, month required)' }, 400);
+    }
+
+    const data = await getDailyDeliveriesByFarmer(farmerId, year, month);
+    return c.json(data, 200);
+  } catch (error: any) {
+    return c.json({ error: error.message }, 500);
+  }
+};
+
+// ------------------------------------------------------------
+// NEW: Monthly summary for a farmer (for a given year)
+// ------------------------------------------------------------
+export const getFarmerSummary = async (c: Context) => {
+  try {
+    const farmerId = Number(c.req.param('farmerId'));
+    const year = Number(c.req.query('year'));
+
+    if (isNaN(farmerId) || isNaN(year)) {
+      return c.json({ error: 'Invalid parameters (farmerId and year required)' }, 400);
+    }
+
+    const data = await getFarmerMonthlySummary(farmerId, year);
+    return c.json(data, 200);
+  } catch (error: any) {
+    return c.json({ error: error.message }, 500);
   }
 };
