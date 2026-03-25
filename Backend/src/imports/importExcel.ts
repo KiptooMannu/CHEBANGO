@@ -19,7 +19,6 @@ interface ExcelRow {
 
 const centerCache = new Map<string, number>();
 
-// ---------- Helper functions (same as before) ----------
 async function withRetry<T>(fn: () => Promise<T>, retries = 3): Promise<T> {
   for (let i = 0; i < retries; i++) {
     try {
@@ -192,7 +191,6 @@ async function updateFarmerDerivedFields(farmerId: number, year: number = 2026) 
     .where(eq(farmers.farmerId, farmerId));
 }
 
-// ---------- Main import and validation ----------
 async function importAndValidate() {
   console.log('\n📥 === STARTING IMPORT ===');
 
@@ -271,9 +269,6 @@ async function importAndValidate() {
         farmerId = existing[0].farmerId;
       }
 
-      // Optional log (can be removed)
-      // console.log(`  Farmer ${farmerCode} -> internal ID ${farmerId}`);
-
       const performanceData = [
         { month: 1, kg: row.Jan_2026 || 0 },
         { month: 2, kg: row.Feb_2026 || 0 },
@@ -336,10 +331,39 @@ async function importAndValidate() {
   }
   console.log(`✅ Derived fields update completed. Total farmers updated: ${updatedCount}`);
 
+  // ---------- Post‑import sanity check ----------
+  console.log('\n🔍 === RUNNING SANITY CHECK ===');
+  const problematicFarmers = await db.execute(sql`
+    SELECT f.farmer_id, f.farmer_code, f.total_deliveries_this_year,
+           SUM(s.deliveries_count) as actual_deliveries
+    FROM farmers f
+    JOIN farmer_performance_summary s ON f.farmer_id = s.farmer_id
+    WHERE f.total_deliveries_this_year = 0 AND s.year = 2026
+    GROUP BY f.farmer_id, f.farmer_code, f.total_deliveries_this_year
+  `);
+  if (problematicFarmers.rows.length > 0) {
+    console.log(`⚠️ Found ${problematicFarmers.rows.length} farmers with deliveries but total_deliveries_this_year = 0. Fixing...`);
+    for (const farmer of problematicFarmers.rows) {
+      await db.execute(sql`
+        UPDATE farmers
+        SET total_deliveries_this_year = ${farmer.actual_deliveries},
+            avg_monthly_supply = (
+              SELECT AVG(CAST(total_kg AS NUMERIC))
+              FROM farmer_performance_summary
+              WHERE farmer_id = ${farmer.farmer_id} AND year = 2026
+            ),
+            updated_at = NOW()
+        WHERE farmer_id = ${farmer.farmer_id}
+      `);
+      console.log(`  ✅ Fixed farmer ${farmer.farmer_code} (deliveries now ${farmer.actual_deliveries})`);
+    }
+  } else {
+    console.log('✅ No issues found. All farmers have correct total_deliveries_this_year.');
+  }
+
   // ---------- Validation: generate reports ----------
   console.log('\n📊 === VALIDATING REPORTS ===');
   try {
-    // Get a sample month – for example, March 2026
     const year = 2026;
     const month = 3;
 
