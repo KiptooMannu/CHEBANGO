@@ -36,7 +36,8 @@ export const getBuyingCenterAnalysis = async (c: Context) => {
 
 export const getDashboard = async (c: Context) => {
   try {
-    const data = await reportService.getDashboard();
+    // Use global dashboard (all-time totals) as shown in the Excel.
+    const data = await reportService.getGlobalDashboard();
     return c.json(data, 200);
   } catch (error: any) {
     return c.json({ error: error.message }, 500);

@@ -2,7 +2,16 @@ import { db } from '../db/db';
 import { sql } from 'drizzle-orm';
 
 export const reportService = {
-  // Farmer monthly report (with trends)
+  /**
+   * Farmer monthly report with full trend classification (matches Excel):
+   * - New_Farmer  : first ever delivery (no previous month record)
+   * - Activated   : delivered this month, had zero last month
+   * - Stopped     : delivered last month, zero this month
+   * - Inactive    : zero this month, and last month also zero (or no previous)
+   * - Improved    : this month's kg > last month's kg (both >0)
+   * - Declined    : this month's kg < last month's kg (both >0)
+   * - Consistent  : this month's kg == last month's kg (both >0)
+   */
   async getFarmerMonthly(year: number, month: number) {
     const result = await db.execute(sql`
       WITH monthly AS (
@@ -14,12 +23,15 @@ export const reportService = {
           f.buying_center_id,
           s.year,
           s.month,
-          s.total_kg,
+          COALESCE(s.total_kg, 0) AS total_kg,
           s.deliveries_count,
-          LAG(s.total_kg) OVER (PARTITION BY f.farmer_id ORDER BY s.year, s.month) AS prev_total,
-          LAG(s.year || '-' || s.month) OVER (PARTITION BY f.farmer_id ORDER BY s.year, s.month) AS prev_period
+          LAG(COALESCE(s.total_kg, 0)) OVER (
+            PARTITION BY f.farmer_id 
+            ORDER BY s.year, s.month
+          ) AS prev_total
         FROM farmers f
-        LEFT JOIN farmer_performance_summary s ON f.farmer_id = s.farmer_id
+        LEFT JOIN farmer_performance_summary s 
+          ON f.farmer_id = s.farmer_id
       )
       SELECT 
         farmer_id,
@@ -33,21 +45,25 @@ export const reportService = {
         deliveries_count,
         prev_total,
         CASE
-          WHEN prev_total IS NULL AND total_kg IS NULL THEN 'No Data'
-          WHEN prev_total IS NULL AND total_kg > 0 THEN 'New'
-          WHEN total_kg IS NULL THEN 'Inactive'
+          WHEN total_kg > 0 AND prev_total IS NULL THEN 'New_Farmer'
+          WHEN total_kg > 0 AND prev_total = 0 THEN 'Activated'
+          WHEN total_kg = 0 AND prev_total > 0 THEN 'Stopped'
+          WHEN total_kg = 0 AND (prev_total IS NULL OR prev_total = 0) THEN 'Inactive'
           WHEN total_kg > prev_total THEN 'Improved'
           WHEN total_kg < prev_total THEN 'Declined'
-          ELSE 'Stable'
+          ELSE 'Consistent'
         END AS trend_status
       FROM monthly
-      WHERE (year = ${year} AND month = ${month}) OR (year IS NULL AND month IS NULL)
+      WHERE (year = ${year} AND month = ${month})
       ORDER BY route, full_name
     `);
     return result.rows;
   },
 
-  // Route analysis (monthly) – full version with correct stopped farmers
+  /**
+   * Route analysis – aggregates for a given month,
+   * comparing with the previous month.
+   */
   async getRouteAnalysis(year: number, month: number) {
     const prevYear = month === 1 ? year - 1 : year;
     const prevMonth = month === 1 ? 12 : month - 1;
@@ -100,7 +116,10 @@ export const reportService = {
     return result.rows;
   },
 
-  // Buying center analysis (similar to route)
+  /**
+   * Buying center analysis – similar to route analysis,
+   * but grouped by buying center.
+   */
   async getBuyingCenterAnalysis(year: number, month: number) {
     const prevYear = month === 1 ? year - 1 : year;
     const prevMonth = month === 1 ? 12 : month - 1;
@@ -156,18 +175,30 @@ export const reportService = {
     return result.rows;
   },
 
-  // Dashboard: total farmers and total kg for current month/year
-  async getDashboard() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth() + 1;
-
+  /**
+   * Dashboard for a specific month (total farmers and total kg).
+   */
+  async getDashboard(year: number, month: number) {
     const result = await db.execute(sql`
       SELECT 
         COUNT(DISTINCT farmer_id) AS total_farmers,
         SUM(total_kg) AS total_kg
       FROM farmer_performance_summary
       WHERE year = ${year} AND month = ${month}
+    `);
+    return result.rows[0];
+  },
+
+  /**
+   * Global dashboard (all time) – matches your Excel dashboard totals.
+   */
+  async getGlobalDashboard() {
+    const result = await db.execute(sql`
+      SELECT 
+        COUNT(DISTINCT farmer_id) AS total_farmers,
+        SUM(total_kg) AS total_kg,
+        AVG(total_kg) AS avg_monthly_kg
+      FROM farmer_performance_summary
     `);
     return result.rows[0];
   },
