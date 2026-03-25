@@ -2,6 +2,7 @@ import { db } from './../db/db';
 import { farmers, farmerPerformanceSummary } from './../db/schema';
 import { eq, and } from 'drizzle-orm';
 import { InferSelectModel, InferInsertModel } from 'drizzle-orm';
+import { alertService } from './../alerts/alert.service';
 
 type Farmer = InferSelectModel<typeof farmers>;
 type NewFarmer = InferInsertModel<typeof farmers>;
@@ -19,6 +20,7 @@ export async function recalculateFarmerDerivedFields(
     month: farmerPerformanceSummary.month,
     kg: farmerPerformanceSummary.totalKg,
     deliveries: farmerPerformanceSummary.deliveriesCount,
+    avgQuality: farmerPerformanceSummary.avgQuality,
   })
   .from(farmerPerformanceSummary)
   .where(and(
@@ -37,6 +39,7 @@ export async function recalculateFarmerDerivedFields(
         seasonalPattern: 'none',
         lastDeliveryDate: null,
         supplyStatus: 'inactive',
+        qualityGradeTrend: 'stable',
         riskFlag: false,
         riskReason: null,
         loyaltyTier: 'bronze',
@@ -52,6 +55,7 @@ export async function recalculateFarmerDerivedFields(
       month: m.month ?? 0,
       kg: parseFloat(m.kg ?? '0'),
       deliveries: m.deliveries ?? 0,
+      avgQuality: m.avgQuality,
     }))
     .filter(m => m.month > 0);
 
@@ -67,6 +71,32 @@ export async function recalculateFarmerDerivedFields(
   const stdDev = Math.sqrt(variance);
   const cv = mean === 0 ? 1 : stdDev / mean;
   const consistencyScore = Math.max(0, 1 - Math.min(1, cv));
+
+  // Quality grade trend: compare current vs previous months
+  let qualityGradeTrend: 'improving' | 'stable' | 'declining' = 'stable';
+  const qualityValues = validData
+    .map(m => (m.avgQuality !== null ? parseFloat(String(m.avgQuality)) : null))
+    .filter((q): q is number => q !== null);
+
+  if (qualityValues.length >= 2) {
+    const midPoint = Math.ceil(qualityValues.length / 2);
+    const firstHalf = qualityValues.slice(0, midPoint);
+    const secondHalf = qualityValues.slice(midPoint);
+
+    const avgFirstHalf = firstHalf.reduce((a,b) => a+b, 0) / firstHalf.length;
+    const avgSecondHalf = secondHalf.reduce((a,b) => a+b, 0) / secondHalf.length;
+
+    const qualityChange = avgSecondHalf - avgFirstHalf;
+    const changeThreshold = 0.3; // tolerance threshold
+
+    if (qualityChange > changeThreshold) {
+      qualityGradeTrend = 'improving';
+    } else if (qualityChange < -changeThreshold) {
+      qualityGradeTrend = 'declining';
+    } else {
+      qualityGradeTrend = 'stable';
+    }
+  }
 
   // Seasonal pattern: months with >20% above yearly average
   const yearlyAvg = mean;
@@ -119,6 +149,12 @@ export async function recalculateFarmerDerivedFields(
     }
   }
 
+  // Enhanced risk assessment: low consistency score (high variability) increases risk
+  if (!riskFlag && consistencyScore < 0.4) {
+    riskFlag = true;
+    riskReason = `Highly inconsistent supply (consistency score: ${consistencyScore.toFixed(2)}). Recommend targeted farming support.`;
+  }
+
   // Loyalty tier based on total annual kg
   const totalKg = kgValues.reduce((a,b)=>a+b,0);
   let loyaltyTier: 'bronze' | 'silver' | 'gold' | 'platinum' = 'bronze';
@@ -135,6 +171,7 @@ export async function recalculateFarmerDerivedFields(
       seasonalPattern,
       lastDeliveryDate,
       supplyStatus,
+      qualityGradeTrend,
       riskFlag,
       riskReason,
       loyaltyTier,
@@ -144,10 +181,23 @@ export async function recalculateFarmerDerivedFields(
     .returning({ id: farmers.farmerId });
 
   if (updated.length === 0) {
-    console.error(`[ERROR] recalculateFarmerDerivedFields: Farmer ${farmerId} not found.`);
+    console.error(`[FARMER-SERVICE] ✗ recalculateFarmerDerivedFields: Farmer ${farmerId} not found.`);
   } else {
-    // Optional debug log – remove in production
-    console.log(`[OK] Farmer ${farmerId} updated: deliveries=${totalDeliveries}, avg=${avgMonthlySupply}`);
+    console.log(`[FARMER-SERVICE] ✓ Farmer ${farmerId} (${avgMonthlySupply.toFixed(2)} kg/month, status: ${supplyStatus}) metrics updated`);
+    console.log(`[FARMER-SERVICE] Quality trend: ${qualityGradeTrend}, Loyalty: ${loyaltyTier}, Risk: ${riskFlag ? '⚠️' : '✓'}`);
+
+    // Generate alerts based on updated farmer status
+    try {
+      console.log(`[FARMER-SERVICE] → Triggering alert generation for farmer ${farmerId}`);
+      const generatedAlerts = await alertService.generateAlertsForFarmer(farmerId);
+      if (generatedAlerts.length > 0) {
+        console.log(`[FARMER-SERVICE] ✓ Generated ${generatedAlerts.length} alert(s): ${generatedAlerts.map(a => a.alertType).join(', ')}`);
+      } else {
+        console.log(`[FARMER-SERVICE] ℹ No new alerts generated (conditions not met)`);
+      }
+    } catch (error) {
+      console.error(`[FARMER-SERVICE] ✗ Alert generation failed for farmer ${farmerId}:`, error);
+    }
   }
 }
 

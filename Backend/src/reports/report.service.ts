@@ -10,12 +10,12 @@ export const reportService = {
    * - Inactive    : zero this month, and last month also zero (or no previous)
    * - Improved    : this month's kg > last month's kg (both >0)
    * - Declined    : this month's kg < last month's kg (both >0)
-   * - Consistent  : this month's kg == last month's kg (both >0)
+   * - Consistent  : this month's kg within 5% of last month's kg (both >0)
    */
   async getFarmerMonthly(year: number, month: number) {
     const result = await db.execute(sql`
       WITH monthly AS (
-        SELECT 
+        SELECT
           f.farmer_id,
           f.farmer_code,
           f.full_name,
@@ -26,14 +26,14 @@ export const reportService = {
           COALESCE(s.total_kg, 0) AS total_kg,
           s.deliveries_count,
           LAG(COALESCE(s.total_kg, 0)) OVER (
-            PARTITION BY f.farmer_id 
+            PARTITION BY f.farmer_id
             ORDER BY s.year, s.month
           ) AS prev_total
         FROM farmers f
-        LEFT JOIN farmer_performance_summary s 
+        LEFT JOIN farmer_performance_summary s
           ON f.farmer_id = s.farmer_id
       )
-      SELECT 
+      SELECT
         farmer_id,
         farmer_code,
         full_name,
@@ -49,8 +49,9 @@ export const reportService = {
           WHEN total_kg > 0 AND prev_total = 0 THEN 'Activated'
           WHEN total_kg = 0 AND prev_total > 0 THEN 'Stopped'
           WHEN total_kg = 0 AND (prev_total IS NULL OR prev_total = 0) THEN 'Inactive'
-          WHEN total_kg > prev_total THEN 'Improved'
-          WHEN total_kg < prev_total THEN 'Declined'
+          WHEN total_kg > prev_total AND prev_total > 0 THEN 'Improved'
+          WHEN total_kg < prev_total AND prev_total > 0 THEN 'Declined'
+          WHEN prev_total > 0 AND ABS(total_kg - prev_total) <= (prev_total * 0.05) THEN 'Consistent'
           ELSE 'Consistent'
         END AS trend_status
       FROM monthly

@@ -331,34 +331,37 @@ async function importAndValidate() {
   }
   console.log(`✅ Derived fields update completed. Total farmers updated: ${updatedCount}`);
 
-  // ---------- Post‑import sanity check ----------
+  // ---------- Enhanced sanity check – fixes ALL mismatches ----------
   console.log('\n🔍 === RUNNING SANITY CHECK ===');
-  const problematicFarmers = await db.execute(sql`
-    SELECT f.farmer_id, f.farmer_code, f.total_deliveries_this_year,
-           SUM(s.deliveries_count) as actual_deliveries
-    FROM farmers f
-    JOIN farmer_performance_summary s ON f.farmer_id = s.farmer_id
-    WHERE f.total_deliveries_this_year = 0 AND s.year = 2026
-    GROUP BY f.farmer_id, f.farmer_code, f.total_deliveries_this_year
+  const mismatched = await db.execute(sql`
+    WITH actual AS (
+      SELECT 
+        farmer_id,
+        SUM(deliveries_count) AS actual_deliveries,
+        AVG(CAST(total_kg AS NUMERIC)) AS actual_avg
+      FROM farmer_performance_summary
+      WHERE year = 2026
+      GROUP BY farmer_id
+    )
+    UPDATE farmers f
+    SET 
+      total_deliveries_this_year = a.actual_deliveries,
+      avg_monthly_supply = a.actual_avg,
+      updated_at = NOW()
+    FROM actual a
+    WHERE f.farmer_id = a.farmer_id
+      AND (f.total_deliveries_this_year IS DISTINCT FROM a.actual_deliveries
+           OR ROUND(CAST(f.avg_monthly_supply AS numeric), 2) != ROUND(a.actual_avg, 2))
+    RETURNING f.farmer_code, f.total_deliveries_this_year AS old_deliveries, a.actual_deliveries AS new_deliveries,
+              f.avg_monthly_supply AS old_avg, a.actual_avg AS new_avg
   `);
-  if (problematicFarmers.rows.length > 0) {
-    console.log(`⚠️ Found ${problematicFarmers.rows.length} farmers with deliveries but total_deliveries_this_year = 0. Fixing...`);
-    for (const farmer of problematicFarmers.rows) {
-      await db.execute(sql`
-        UPDATE farmers
-        SET total_deliveries_this_year = ${farmer.actual_deliveries},
-            avg_monthly_supply = (
-              SELECT AVG(CAST(total_kg AS NUMERIC))
-              FROM farmer_performance_summary
-              WHERE farmer_id = ${farmer.farmer_id} AND year = 2026
-            ),
-            updated_at = NOW()
-        WHERE farmer_id = ${farmer.farmer_id}
-      `);
-      console.log(`  ✅ Fixed farmer ${farmer.farmer_code} (deliveries now ${farmer.actual_deliveries})`);
+  if (mismatched.rows.length > 0) {
+    console.log(`⚠️ Fixed ${mismatched.rows.length} farmers with incorrect derived fields.`);
+    for (const farmer of mismatched.rows) {
+      console.log(`  ✅ Fixed farmer ${farmer.farmer_code}: deliveries ${farmer.old_deliveries} → ${farmer.new_deliveries}, avg ${farmer.old_avg} → ${farmer.new_avg}`);
     }
   } else {
-    console.log('✅ No issues found. All farmers have correct total_deliveries_this_year.');
+    console.log('✅ No issues found. All farmers have correct derived fields.');
   }
 
   // ---------- Validation: generate reports ----------

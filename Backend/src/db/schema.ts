@@ -12,9 +12,9 @@ import {
   real,
   pgEnum,
   index,
-   unique,
+   unique,uniqueIndex
 } from 'drizzle-orm/pg-core';
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 
 export const userRoleEnum = pgEnum('user_role', ['clerk', 'extension_officer', 'admin']);
 export const accountStatusEnum = pgEnum('account_status', ['active', 'inactive', 'locked', 'pending_first_login']);
@@ -263,16 +263,27 @@ export const attachments = pgTable('attachments', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
-export const alerts = pgTable('alerts', {
-  alertId: serial('alert_id').primaryKey(),
-  farmerId: integer('farmer_id').notNull().references(() => farmers.farmerId, { onDelete: 'cascade' }),
-  alertType: alertTypeEnum('alert_type').notNull(),
-  severity: varchar('severity', { length: 20 }).notNull(),
-  description: text('description').notNull(),
-  status: alertStatusEnum('alert_status').default('pending'),
-  resolvedById: integer('resolved_by_id').references(() => users.userId),
-  createdAt: timestamp('created_at').defaultNow(),
-});
+export const alerts = pgTable(
+  'alerts',
+  {
+    alertId: serial('alert_id').primaryKey(),
+    farmerId: integer('farmer_id')
+      .notNull()
+      .references(() => farmers.farmerId, { onDelete: 'cascade' }),
+    alertType: alertTypeEnum('alert_type').notNull(),
+    severity: varchar('severity', { length: 20 }).notNull(),
+    description: text('description').notNull(),
+    status: alertStatusEnum('alert_status').default('pending'),
+    resolvedById: integer('resolved_by_id').references(() => users.userId),
+    createdAt: timestamp('created_at').defaultNow(),
+  },
+  (table) => ({
+    // Unique partial index: only one pending alert per farmer and alert type
+    uniquePendingAlert: uniqueIndex('unique_pending_alert')
+      .on(table.farmerId, table.alertType)
+      .where(sql`${table.status} = 'pending'`),
+  })
+);
 
 export const trainingSessions = pgTable('training_sessions', {
   sessionId: serial('session_id').primaryKey(),
