@@ -12,7 +12,7 @@
     "import-csv": "tsx scripts/import-csv.ts"
   },
   "dependencies": {
-    "@hono/node-server": "^1.19.11",
+    "@hono/node-server": "^2.1.6",
     "@neondatabase/serverless": "^1.0.2",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.6",
