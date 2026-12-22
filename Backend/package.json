@@ -16,7 +16,7 @@
     "@neondatabase/serverless": "^1.0.2",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.6",
-    "csv-parse": "^6.2.1",
+    "csv-parse": "^7.0.2",
     "dotenv": "^16.4.0",
     "drizzle-orm": "^0.45.1",
     "hono": "^4.12.8",

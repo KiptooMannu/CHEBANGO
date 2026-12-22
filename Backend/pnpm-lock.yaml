@@ -21,8 +21,8 @@ importers:
         specifier: ^2.8.6
         version: 2.8.6
       csv-parse:
-        specifier: ^6.2.1
-        version: 6.2.1
+        specifier: ^7.0.2
+        version: 7.0.3
       dotenv:
         specifier: ^16.4.0
         version: 16.6.1
@@ -705,8 +705,8 @@ packages:
   create-require@1.1.1:
     resolution: {integrity: sha512-dcKFX3jn0MpIaXjisoRvexIJVEKzaq7z2rZKxf+MSr9TkdmHmsU4m2lcLojrj/FHl8mk5VxMmYA+ftRkP/3oKQ==}
 
-  csv-parse@6.2.1:
-    resolution: {integrity: sha512-LRLMV+UCyfMokp8Wb411duBf1gaBKJfOfBWU9eHMJ+b+cJYZsNu3AFmjJf3+yPGd59Exz1TsMjaSFyxnYB9+IQ==}
+  csv-parse@7.0.3:
+    resolution: {integrity: sha512-YFd3QM/yo17vH91L1IOZuvl09zM0zEEtdfTcOCKWcMdM++MNaQSyp09slXyFCLaPXvHstQFx/xC8myiFHSMUvw==}
 
   dateformat@4.6.3:
     resolution: {integrity: sha512-2P0p0pFGzHS5EMnhdxQi7aJN+iMheud0UhG4dlE1DLAlvL8JHjJJTX/CSm4JXwV0Ka5nGk3zC5mcb5bUQUxxMA==}
@@ -1440,7 +1440,7 @@ snapshots:
 
   '@types/csv-parse@1.2.5':
     dependencies:
-      csv-parse: 6.2.1
+      csv-parse: 7.0.3
 
   '@types/express-serve-static-core@4.19.8':
     dependencies:
@@ -1548,7 +1548,7 @@ snapshots:
 
   create-require@1.1.1: {}
 
-  csv-parse@6.2.1: {}
+  csv-parse@7.0.3: {}
 
   dateformat@4.6.3: {}
 
